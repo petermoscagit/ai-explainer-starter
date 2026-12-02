@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deck template</title>
+<!--
+  Slides-and-video deck template (see SLIDES-AND-VIDEO.md in the kit). One file, no build step.
+  - Each slide is a <section class="slide" data-layout="..."> on a 1920x1080 stage that scales to the window.
+  - Build steps: data-step="n" on an element hides it until step n. data-reveal="ghost" on the slide shows not-yet-spoken
+    steps faintly instead (a process whose shape helps; never a question's answer). data-focus="n" spotlights it at step n and dims the
+    slide's other [data-focus] elements to 25% (for "the voice covers two of six cards").
+  - Narration: <aside class="notes"> per slide holds the words to be spoken. Give each build step a full sentence
+    or clause (about 1.5 s or more); fragments like "Deck. Script. Voice." flash past. data-cue="word" on the slide or on a
+    stepped element names the spoken word where it should appear, so the video can be cued from the deck.
+  - Theme: the colors, fonts and background are CSS variables at the top of the style block. Change them to your own look.
+    For a background picture, set --bgimg to url("brand/gradient.png"). The end slide shows brand/logo.svg if you add one.
+  - Keys: arrows, space or click to move; Home/End; N notes; F full screen. URL #3 or #3.2 opens slide 3 (step 2).
+  - Capture mode (?capture): no chrome or transitions; window.deck.go(slide, step) and window.deck.check() for scripts.
+  - Check mode (?capture&check): runs the layout check on every state, plus the AI-tells check on every slide (a colon or
+    spaced dash in a headline, text above the headline, "pivotal" and the like on screen; title and
+    quote slides exempt), and writes DECK-CHECK and DECK-STATES lines
+    into the page: chrome --headless --dump-dom 'file:///…/deck.html?capture&check' | grep DECK-
+-->
+<style>
+:root{--w:1920px;--h:1080px}
+body{margin:0;background:#111;overflow:hidden;font-synthesis:none;-webkit-font-smoothing:antialiased}
+body{
+  --bg:#0e141b;--panel:#16212c;--line:#34506a;--fg:#f4f7fa;--dim:#b9c6d2;--mute:#8597a8;--accent:#ffb15c;--accent2:#8fd3ff;
+  --display:"Helvetica Neue",Arial,sans-serif;--body:"Helvetica Neue",Arial,sans-serif;--mono:Menlo,monospace;--bgimg:none}
+#viewport{position:fixed;inset:0;display:grid;place-items:center}
+#stage{width:var(--w);height:var(--h);position:relative;flex:none;transform-origin:center;background:var(--bg) var(--bgimg) center/cover no-repeat;color:var(--fg);font-family:var(--body);overflow:hidden}
+.slide{position:absolute;inset:0;padding:120px 150px;box-sizing:border-box;display:none;flex-direction:column;justify-content:center;gap:40px}
+.slide.on{display:flex;animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.notes{display:none}
+[data-step]{transition:opacity .3s}
+.hide{visibility:hidden}
+.slide[data-reveal="ghost"] .hide{visibility:visible;opacity:.18}   /* show the shape of what's coming; never for answers */
+.dimmed{opacity:.25}
+/* type: sentence case, left aligned; two-tone headline = <em> for the accent part; .kicker on the title slide only */
+.kicker{font-family:var(--mono);font-size:34px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+h1,h2{font-family:var(--display);font-weight:700;margin:0;line-height:1.05;letter-spacing:-.01em}
+h1{font-size:120px} h2{font-size:84px}
+h1 em,h2 em{font-style:normal;color:var(--accent);display:block}
+p,li{font-size:46px;line-height:1.3;margin:0;color:var(--fg)}
+.sub{color:var(--dim)}
+ul.points{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:26px}
+ul.points li{padding-left:44px;position:relative} ul.points li::before{content:"";position:absolute;left:0;top:.5em;width:18px;height:18px;border-radius:50%;background:var(--accent2)}
+.box{background:var(--panel);border:4px solid var(--line);border-radius:24px;padding:40px 44px;box-sizing:border-box}
+.box.hi{border-color:var(--accent)}
+.box h3{font-family:var(--display);font-size:52px;margin:0 0 14px}
+.box p{font-size:38px;color:var(--dim)}
+.cards{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:30px;align-items:stretch}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:stretch}
+.steps{display:flex;gap:16px;align-items:stretch}
+.steps .box{flex:1;text-align:center;font-family:var(--display);font-size:46px;font-weight:700;padding:44px 10px}
+.steps .arrow{align-self:center;font-size:60px;color:var(--accent2)}
+.slide[data-layout="title"]{gap:50px}
+.slide[data-layout="statement"] h2{font-size:104px;max-width:1500px}
+.slide[data-layout="photo"]{background:center/cover no-repeat var(--photo)}
+.slide[data-layout="photo"]::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.6)}   /* a 50-70% black layer under text keeps it readable */
+.slide[data-layout="photo"]>*{position:relative}
+.slide[data-layout="quote"] blockquote{margin:0;font-family:var(--display);font-size:80px;line-height:1.15}
+.slide[data-layout="quote"] cite{font-style:normal;font-size:40px;color:var(--dim)}
+.slide[data-layout="end"]{align-items:center;text-align:center}
+.logo{width:560px}
+/* chrome (hidden in capture mode) */
+#bar{position:fixed;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)} #bar i{display:block;height:100%;background:#8fd3ff;width:0}
+#notesbox{position:fixed;left:20px;right:20px;bottom:20px;max-height:30vh;overflow:auto;background:rgba(0,0,0,.85);color:#eee;font:18px/1.4 -apple-system,Arial,sans-serif;padding:16px 20px;border-radius:10px;display:none}
+#rotate{display:none;position:fixed;inset:0;background:#111;color:#eee;font:20px -apple-system,Arial;place-items:center;text-align:center;padding:40px}
+@media (max-width:700px) and (orientation:portrait){#rotate{display:grid}}
+body.capture #bar,body.capture #notesbox,body.capture #rotate{display:none!important}
+body.capture .slide.on{animation:none} body.capture [data-step]{transition:none}
+@media (prefers-reduced-motion:reduce){.slide.on{animation:none}[data-step]{transition:none}}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+
+<!-- 1. Title: kicker (the title slide is the only place for a line above the headline), two-tone headline, one supporting line -->
+<section class="slide" data-layout="title" data-cue="new">
+  <div class="kicker">A worked example</div>
+  <h1><em>Slides and video</em>from one source</h1>
+  <p class="sub">Build the deck once. The video is cued from it.</p>
+  <aside class="notes">A new idea needs explaining, and you have slides but no time to record yourself.</aside>
+</section>
+
+<!-- 2. Statement: one line, nothing else -->
+<section class="slide" data-layout="statement" data-cue="every">
+  <h2>Every slide carries its own narration and cues.</h2>
+  <aside class="notes">Every slide in this deck carries the words that go with it, and the word where each part appears.</aside>
+</section>
+
+<!-- 3. Points that build one at a time -->
+<section class="slide" data-layout="points" data-cue="three">
+  <h2>One file holds everything the video needs</h2>
+  <ul class="points">
+    <li data-step="1" data-cue="layout">A layout per slide</li>
+    <li data-step="2" data-cue="steps">Build steps, revealed as they're spoken</li>
+    <li data-step="3" data-cue="notes">Notes that become the script</li>
+  </ul>
+  <aside class="notes">It holds three things. A layout for each slide, picked from a handful that cover most needs. Build steps, revealed only when they're spoken. And notes that become the script you're hearing now.</aside>
+</section>
+
+<!-- 4. Cards, with the voice focusing on one at a time -->
+<section class="slide" data-layout="cards" data-cue="four">
+  <h2>Four layouts do most of the work</h2>
+  <div class="cards" style="--n:4">
+    <div class="box" data-focus="1" data-cue="statement"><h3>Statement</h3><p>One line, nothing else</p></div>
+    <div class="box" data-focus="2" data-cue="cards"><h3>Cards</h3><p>Two to four ideas side by side</p></div>
+    <div class="box" data-focus="3" data-cue="split"><h3>Split</h3><p>Question and answer</p></div>
+    <div class="box" data-focus="4" data-cue="photo"><h3>Photo</h3><p>A real place or person</p></div>
+  </div>
+  <aside class="notes">Four layouts do most of the work. A statement, for one idea on its own. Cards, for a few ideas side by side. A split, for a question and its answer. And a photo, for a real place or person.</aside>
+</section>
+
+<!-- 5. Split: the answer appears only when it's said -->
+<section class="slide" data-layout="split" data-cue="question">
+  <div class="split">
+    <div class="box"><h3>Question</h3><p>Why not record the slides with a voiceover directly?</p></div>
+    <div class="box hi" data-step="1" data-cue="because"><h3>Answer</h3><p>Because changing one slide would mean recording it all again.</p></div>
+  </div>
+  <aside class="notes">The obvious question is why not just record yourself over the slides. Because changing one slide would mean recording it all again.</aside>
+</section>
+
+<!-- 6. A process that builds step by step -->
+<section class="slide" data-layout="steps" data-reveal="ghost" data-cue="process">
+  <h2>Each step feeds the next</h2>
+  <div class="steps">
+    <div class="box" data-step="1" data-cue="deck">Deck</div><div class="arrow" data-step="2">&rarr;</div>
+    <div class="box" data-step="2" data-cue="script">Script</div><div class="arrow" data-step="3">&rarr;</div>
+    <div class="box" data-step="3" data-cue="voice">Voice</div><div class="arrow" data-step="4">&rarr;</div>
+    <div class="box hi" data-step="4" data-cue="video">Video</div>
+  </div>
+  <aside class="notes">The process runs in a line. First the deck, where the slides and the words live together. Then the script, pulled straight from the deck's notes. Then the voice, read from that script. And last, the video, cued word by word from the deck.</aside>
+</section>
+
+<!-- 7. Photo: set --photo to an image path; the template darkens it so the text reads -->
+<section class="slide" data-layout="photo" data-cue="people" style="--photo:url('img/photo.jpg')">
+  <h2><em>People remember</em>what they can picture</h2>
+  <aside class="notes">People remember what they can picture, so a real place or person beats another diagram.</aside>
+</section>
+
+<!-- 8. End -->
+<section class="slide" data-layout="end" data-cue="that">
+  <h2>That's the whole loop.</h2>
+  <img class="logo" src="brand/logo.svg" alt="" onerror="this.remove()">   <!-- optional: add your own logo here, or delete this line -->
+  <aside class="notes">That's the whole loop.</aside>
+</section>
+
+</div></div>
+<div id="bar"><i></i></div><div id="notesbox"></div>
+<div id="rotate">Turn your phone sideways to see the slides.</div>
+
+<script>
+(function(){
+  var capture = /[?&]capture\b/.test(location.search);
+  if (capture) document.body.classList.add('capture');
+  var stage = document.getElementById('stage'), slides = [].slice.call(document.querySelectorAll('.slide'));
+  var i = 0, step = 0;
+  function maxStep(s){ var m = 0; s.querySelectorAll('[data-step],[data-focus]').forEach(function(e){ m = Math.max(m, +(e.dataset.step||0), +(e.dataset.focus||0)); }); return m; }
+  function fit(){ var k = capture ? 1 : Math.min(innerWidth/1920, innerHeight/1080); stage.style.transform = 'scale(' + k + ')'; }
+  function render(){
+    slides.forEach(function(s, n){ s.classList.toggle('on', n === i); });
+    var s = slides[i];
+    s.querySelectorAll('[data-step]').forEach(function(e){ e.classList.toggle('hide', +e.dataset.step > step); });
+    var focus = [].slice.call(s.querySelectorAll('[data-focus]')), active = focus.some(function(e){ return +e.dataset.focus === step; });
+    focus.forEach(function(e){ e.classList.toggle('dimmed', active && +e.dataset.focus !== step); });
+    var notes = s.querySelector('.notes'); document.getElementById('notesbox').textContent = notes ? notes.textContent.trim() : '';
+    document.querySelector('#bar i').style.width = (100 * (i + 1) / slides.length) + '%';
+    if (!capture) history.replaceState(null, '', '#' + (i + 1) + (step ? '.' + step : ''));
+  }
+  function go(n, st){ i = Math.max(0, Math.min(slides.length - 1, n)); step = Math.max(0, Math.min(maxStep(slides[i]), st || 0)); render(); }
+  function next(){ if (step < maxStep(slides[i])) { step++; render(); } else if (i < slides.length - 1) go(i + 1, 0); }
+  function prev(){ if (step > 0) { step--; render(); } else if (i > 0) go(i - 1, maxStep(slides[i - 1])); }
+  addEventListener('keydown', function(e){
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('a,button')) return;
+    if (['ArrowRight',' ','PageDown','Enter'].indexOf(e.key) > -1) { e.preventDefault(); next(); }
+    else if (['ArrowLeft','PageUp'].indexOf(e.key) > -1) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') go(0, 0); else if (e.key === 'End') go(slides.length - 1, 0);
+    else if (e.key === 'n' || e.key === 'N') { var b = document.getElementById('notesbox'); b.style.display = b.style.display === 'block' ? 'none' : 'block'; }
+    else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  });
+  stage.addEventListener('click', function(e){ if (!e.target.closest('a,button')) next(); });
+  addEventListener('resize', fit);
+  // For scripts (capture, scene list, layout check). Slides and steps are 1-based in the URL, 0-based here.
+  window.deck = {
+    count: slides.length,
+    steps: function(n){ return maxStep(slides[n]); },
+    go: go,
+    // Every state in order: {slide, step, layout, cue, notes}
+    states: function(){ var out = []; slides.forEach(function(s, n){ for (var st = 0; st <= maxStep(s); st++) {
+      var el = st === 0 ? s : s.querySelector('[data-step="' + st + '"][data-cue],[data-focus="' + st + '"][data-cue]');
+      out.push({ slide: n + 1, step: st, layout: s.dataset.layout || '', cue: el ? (el.dataset.cue || '') : '', notes: st === 0 && s.querySelector('.notes') ? s.querySelector('.notes').textContent.trim() : '' }); } }); return out; },
+    // Text that spills out of its box (bordered element) or off the slide, on the current state.
+    check: function(){ var bad = [], texts = [], fr = stage.getBoundingClientRect();
+      function ownBox(el){ for (var p = el; p && p !== stage; p = p.parentElement) if (parseFloat(getComputedStyle(p).borderTopWidth) > 0) return p; return null; }
+      slides[i].querySelectorAll('*').forEach(function(el){
+        if (el.closest('.notes') || ((el.classList.contains('hide') || el.closest('.hide')) && !el.closest('[data-reveal="ghost"]'))) return;
+        var t = [].slice.call(el.childNodes).filter(function(c){ return c.nodeType === 3 && c.textContent.trim(); }).map(function(c){ return c.textContent.trim(); }).join(' ');
+        if (!t) return; var r = el.getBoundingClientRect();
+        if (parseFloat(getComputedStyle(el).borderTopWidth) > 0 && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2)) bad.push((i+1) + '.' + step + ' "' + t.slice(0, 50) + '" overflows its own box');
+        if (r.left < fr.left - 1 || r.top < fr.top - 1 || r.right > fr.right + 1 || r.bottom > fr.bottom + 1) bad.push((i+1) + '.' + step + ' "' + t.slice(0, 50) + '" runs off the slide');
+        for (var p = el.parentElement; p && p !== stage; p = p.parentElement) { if (parseFloat(getComputedStyle(p).borderTopWidth) > 0) { var q = p.getBoundingClientRect();
+          if (r.bottom > q.bottom + 1 || r.right > q.right + 1) bad.push((i+1) + '.' + step + ' "' + t.slice(0, 50) + '" spills out of its box'); break; } }
+        texts.push({ el: el, t: t, own: ownBox(el), rs: [].slice.call(el.childNodes).filter(function(c){ return c.nodeType === 3 && c.textContent.trim(); })
+          .map(function(c){ var g = document.createRange(); g.selectNodeContents(c); return [].slice.call(g.getClientRects()); }).reduce(function(a, b){ return a.concat(b); }, []) }); });
+      // Text on top of other text, or on a box it doesn't belong to (absolutely placed labels, diagrams). A box drawn twice
+      // in the same place (a dim copy under a lit one) counts as one.
+      var boxes = [].slice.call(slides[i].querySelectorAll('*')).filter(function(b){ return !b.closest('.notes') && !b.closest('.hide') && parseFloat(getComputedStyle(b).borderTopWidth) > 0; });
+      function hit(a, b){ return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3; }
+      function same(a, b){ return a && b && Math.abs(a.left - b.left) < 3 && Math.abs(a.top - b.top) < 3 && Math.abs(a.width - b.width) < 3 && Math.abs(a.height - b.height) < 3; }
+      texts.forEach(function(a, n){
+        texts.slice(n + 1).forEach(function(b){ if (a.el.contains(b.el) || b.el.contains(a.el) || (a.t === b.t && same(a.own && a.own.getBoundingClientRect(), b.own && b.own.getBoundingClientRect()))) return;
+          if (a.rs.some(function(x){ return b.rs.some(function(y){ return hit(x, y); }); })) bad.push((i+1) + '.' + step + ' "' + a.t.slice(0, 40) + '" overlaps "' + b.t.slice(0, 40) + '"'); });
+        boxes.forEach(function(bx){ if (bx.contains(a.el) || a.el.contains(bx) || (a.own && same(a.own.getBoundingClientRect(), bx.getBoundingClientRect()))) return;
+          var q = bx.getBoundingClientRect(); if (a.rs.some(function(x){ return hit(x, q); })) bad.push((i+1) + '.' + step + ' "' + a.t.slice(0, 40) + '" sits on another box'); }); });
+      return bad; },
+    // The mechanical signs of an AI-made slide (documented in SLIDES-AND-VIDEO.md), once per slide, all
+    // build steps included. Title and quote slides are exempt.
+    tells: function(){ var bad = [];
+      var words = /\bpivotal\b|\ba testament to\b|\bplays? a (critical|crucial|pivotal|key|vital) role\b|\b(not|isn[’']t|aren[’']t|wasn[’']t|weren[’']t)\b[^.!?]{1,40}[,\u2014\u2013]\s*(it[\u2019']?s|it is|they[\u2019']?re|they are)\b/gi;
+      slides.forEach(function(s, n){ var L = s.dataset.layout || ''; if (L === 'title' || L === 'quote') return;
+        var h = s.querySelector('h1,h2'), seen = '';
+        if (h) { var ht = h.textContent.replace(/\s+/g, ' ').trim();
+          if (ht.indexOf(':') > -1) bad.push((n+1) + ' headline "' + ht.slice(0, 50) + '" has a colon (the "Topic: punchline" formula); state the conclusion as a plain sentence');
+          if (/\s[\u2014\u2013-]\s|\u2014/.test(ht)) bad.push((n+1) + ' headline "' + ht.slice(0, 50) + '" has a dash twist; state the conclusion as a plain sentence'); }
+        s.querySelectorAll('*').forEach(function(el){ if (el.closest('.notes')) return;
+          var t = [].slice.call(el.childNodes).filter(function(c){ return c.nodeType === 3 && c.textContent.trim(); }).map(function(c){ return c.textContent.trim(); }).join(' ');
+          if (!t) return; seen += ' ' + t;
+          if (h && !h.contains(el) && !el.contains(h) && (h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING))
+            bad.push((n+1) + ' "' + t.slice(0, 40) + '" sits above the headline (the commonest AI tell); drop it or fold it into the headline'); });
+        (seen.match(words) || []).forEach(function(w){ bad.push((n+1) + ' on-screen text says "' + w + '" (reads as AI-written); say it plainly'); }); });
+      return bad; }
+  };
+  var m = location.hash.match(/^#(\d+)(?:\.(\d+))?/);
+  fit(); go(m ? +m[1] - 1 : 0, m && m[2] ? +m[2] : 0);
+  // ?check: step through every state, run the layout check, and write the result into the page
+  // (chrome --headless --dump-dom 'deck.html?capture&check' prints it; no other tools needed).
+  if (/[?&]check\b/.test(location.search)) {
+    var all = [], states = window.deck.states();
+    states.forEach(function(s){ go(s.slide - 1, s.step); all = all.concat(window.deck.check()); });
+    all = all.concat(window.deck.tells());
+    var pre = document.createElement('pre'); pre.id = 'deck-check';
+    pre.textContent = 'DECK-CHECK ' + states.length + ' states, ' + all.length + ' problem(s)\n' + all.join('\n') + '\nDECK-STATES ' + JSON.stringify(states);
+    document.body.appendChild(pre); go(0, 0);
+  }
+})();
+</script>
+</body>
+</html>

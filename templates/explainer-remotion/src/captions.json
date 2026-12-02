@@ -1,0 +1,67 @@
+[
+ {
+  "start": 0.5,
+  "end": 2.67,
+  "text": "This is a sample explainer."
+ },
+ {
+  "start": 2.79,
+  "end": 7.1,
+  "text": "It shows how the template turns a script into a video."
+ },
+ {
+  "start": 7.2,
+  "end": 10.74,
+  "text": "First, you write the script in plain sentences,"
+ },
+ {
+  "start": 10.76,
+  "end": 13.93,
+  "text": "the way you would say them out loud."
+ },
+ {
+  "start": 13.98,
+  "end": 16.56,
+  "text": "Next, a voice reads the script,"
+ },
+ {
+  "start": 16.58,
+  "end": 20.5,
+  "text": "and the kit notes the moment each word is spoken."
+ },
+ {
+  "start": 20.64,
+  "end": 23.69,
+  "text": "Then every scene starts on its word."
+ },
+ {
+  "start": 23.73,
+  "end": 26.05,
+  "text": "Script, voice, word times,"
+ },
+ {
+  "start": 26.07,
+  "end": 28.92,
+  "text": "video: that is the whole path."
+ },
+ {
+  "start": 28.97,
+  "end": 30.21,
+  "text": "Change a line,"
+ },
+ {
+  "start": 30.23,
+  "end": 31.51,
+  "text": "voice it again,"
+ },
+ {
+  "start": 31.53,
+  "end": 34.48,
+  "text": "and the scenes move with the words."
+ },
+ {
+  "start": 34.58,
+  "end": 37.74,
+  "text": "Now replace this sample with your own script."
+ }
+]
