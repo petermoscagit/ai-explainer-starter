@@ -1,10 +1,10 @@
 # AI explainer video starter kit
 
-Make a short explainer video on a Mac with Claude Code: you write the script, an AI voice reads it, and the video is built in code, with typed screens timed to the voice, AI pictures, captions and music. Claude Code runs the steps and checks the work; you make the calls that need your judgment.
+Make a short explainer video on a Mac with Claude Code. The kit covers the whole job: a script, an AI voice that reads it, pictures, and a video built in code, with typed screens timed to the voice, captions and music.
 
-I built this for my own talk at a medical conference in November 2026. Here's the video it made: [A program director's day with a digital chief of staff](https://youtu.be/kBukN4alUGs) (4 minutes).
+You decide where AI helps. Write the script yourself or with AI, and make the pictures with AI or bring your own. Claude Code runs the steps and checks the work; you make the calls that need your judgment.
 
-[ROUGH DRAFT in Peter's voice; Peter rewrites before publishing.]
+I built this for my own talk at a medical conference in November 2026. Here's the video I created with it: [A program director's day with a digital chief of staff](https://youtu.be/kBukN4alUGs) (4 minutes).
 
 ## What you get
 
