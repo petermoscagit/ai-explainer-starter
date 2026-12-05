@@ -43,6 +43,7 @@ Commands that call a paid service say so below; local commands cost nothing.
                                          a clip per chapter as well as the whole cut, each with captions
   vv.py pace <take.wav> --words words.json   words a minute, long pauses, and what to do if it's slow (target
                                          about 185 to 195)
+  vv.py trim-pauses <take.wav> -o trimmed.wav [--max 1.0]   shortens every pause longer than --max seconds to --max
   vv.py captions words.json -o cut.srt [--script narration.md] [--audio take.wav] [--embed cut.mp4] [--drawn <code>]
                                          .srt and .vtt captions (42-character lines); --embed adds them to the MP4
                                          as a track viewers switch on
@@ -73,7 +74,7 @@ Commands that call a paid service say so below; local commands cost nothing.
 Lessons baked in: zooms use the `perspective` filter, never `zoompan` (shaky);
 whisper sometimes skips a chunk, so a missing line gets a second, chunked pass before it's reported.
 """
-import argparse, contextlib, difflib, glob, io, json, math, os, re, shutil, statistics, subprocess, sys, tempfile
+import argparse, contextlib, difflib, glob, io, json, math, os, re, shlex, shutil, statistics, subprocess, sys, tempfile
 
 WHISPER_MODEL = os.path.expanduser("~/.whisper/ggml-base.en.bin")
 TARGET_LUFS = -16.0
@@ -727,6 +728,18 @@ def cmd_words(a):
     out = a.output or "words.json"
     json.dump(words, open(out, "w"))
     print(f"  {len(words)} words, last at {words[-1][0]:.2f} s; take is {duration(a.take):.2f} s -> {out}")
+    # Drawn-on captions belong to one take. A copied template still holds the sample's captions, and they showed on a
+    # new video (Dec 5 test). New word times make any old ones wrong, so clear them; `captions --drawn` makes new ones.
+    cap = os.path.join(os.path.dirname(os.path.abspath(out)), "captions.json")
+    if os.path.exists(cap):
+        try:
+            old = json.load(open(cap))
+        except (OSError, ValueError):
+            old = None
+        if old != []:
+            json.dump([], open(cap, "w"))
+            print(f"  cleared {cap} (drawn-on captions from an earlier take or the template's sample);"
+                  " for drawn-on captions run `vv.py captions ... --drawn <code folder>` again")
 
 class GoogleError(Exception):
     pass
@@ -1541,8 +1554,36 @@ def cmd_pace(a):
     elif talk < 170:   # the talking itself is slow (one take: 164 while talking)
         print("SLOW while talking: re-voice with a plainer style (\"friendly\", not \"unhurried\").")
     else:              # normal or fast talking, so the time goes into pauses: long ones, or many short ones
-        print(f"SLOW because of pauses ({paused:.0f} s of {dur:.0f} s): " + ("cap long pauses at about 0.7 s" if excess > 0.05 * dur
+        print(f"SLOW because of pauses ({paused:.0f} s of {dur:.0f} s): " + (f"shorten long pauses with `vv.py trim-pauses {shlex.quote(a.take)} -o {shlex.quote(os.path.splitext(a.take)[0] + '-trimmed.wav')}` (it says what to redo)" if excess > 0.05 * dur
               else "many short pauses; join fragment sentences in the script (\"Deck. Script. Voice.\" -> \"deck, script, voice\") or shorten the gaps") + ", then re-run the words.")
+
+def cmd_trim_pauses(a):
+    """Shorten every pause longer than --max seconds to --max, cutting from the middle of the silence so the breath
+    on each side stays. For a take that `pace` calls slow because of pauses: Kokoro leaves about 1.4 s between
+    paragraphs (Dec 5 test). The default, 1 s, is the section-break target, so section breaks stay longer than sentence
+    pauses; --max 0.7 evens them out. Uses the same silence measure as `pace`. Then check-take, words and pace on the
+    trimmed take, and copy it to the code folder's public/voice.wav (the video plays that file)."""
+    import array, wave
+    mx = a.max
+    if not mx >= 0.2:
+        sys.exit("--max must be at least 0.2 seconds")
+    before = duration(a.take)
+    err = ff_stderr("-i", a.take, "-af", "silencedetect=noise=-40dB:d=0.3", "-f", "null", "-")
+    S = [(float(x), float(y)) for x, y in re.findall(r"silence_start: ([\d.]+).*?silence_end: ([\d.]+)", err, re.S)]
+    S = [(st, en) for st, en in S if en - st > mx + 0.01]
+    f = wave.open(a.take); sr, ch, sw = f.getframerate(), f.getnchannels(), f.getsampwidth()
+    if sw != 2: sys.exit("trim-pauses needs a 16-bit WAV (clean-take writes one)")
+    pcm = array.array("h", f.readframes(f.getnframes())); f.close()
+    out, prev, cut, n = array.array("h"), 0, 0.0, 0
+    for st, en in S:
+        a0 = int((st + mx / 2) * sr) * ch; b0 = int((en - mx / 2) * sr) * ch
+        if b0 > a0:
+            out.extend(pcm[prev:a0]); prev = b0; cut += (b0 - a0) / ch / sr; n += 1
+    out.extend(pcm[prev:])
+    g = wave.open(a.output, "wb"); g.setnchannels(ch); g.setsampwidth(sw); g.setframerate(sr); g.writeframes(out.tobytes()); g.close()
+    print(f"  shortened {n} pause(s) to {mx:g} s, {cut:.1f} s cut; {before:.2f} s -> {duration(a.output):.2f} s -> {a.output}")
+    o = shlex.quote(a.output)
+    print(f"  next: check-take {o} --script <script>, then words {o} -o <code>/src/words.json, pace, and copy {o} to <code>/public/voice.wav")
 
 CHROME_PATHS = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium"]
 
@@ -1694,6 +1735,8 @@ def main():
     s.add_argument("--offset", type=float, default=0, help="seconds joined in front of the rendered video (a title card)")
     s.add_argument("--script", help="narration file, for caption spelling"); s.add_argument("-o", "--output", help="folder (default: '<cut> chapters')")
     s = sub.add_parser("pace"); s.add_argument("take"); s.add_argument("--words"); s.add_argument("--script")
+    s = sub.add_parser("trim-pauses"); s.add_argument("take"); s.add_argument("-o", "--output", required=True)
+    s.add_argument("--max", type=float, default=1.0, help="longest pause to keep, in seconds (default 1.0, the section-break length; 0.7 evens out sentence and section pauses)")
     s = sub.add_parser("captions"); s.add_argument("words"); s.add_argument("-o", "--output", required=True)
     s.add_argument("--script", help="narration file, for spelling"); s.add_argument("--audio", help="the take, for the end time")
     s.add_argument("--embed", help="an MP4 to make a captioned copy of (the original is left without captions)")
@@ -1735,7 +1778,7 @@ def main():
     return {"setup-check": cmd_setup_check, "new-project": cmd_new_project, "check-take": cmd_check_take,
             "clean-take": cmd_clean_take, "sentences": cmd_sentences, "shots": cmd_shots, "check-cut": cmd_check_cut,
             "build": cmd_build, "compare": cmd_compare, "voice": cmd_voice, "set-key": cmd_set_key,
-            "words": cmd_words, "captions": cmd_captions, "slides": cmd_slides, "names": cmd_names, "pace": cmd_pace, "chapters": cmd_chapters, "pauses": cmd_pauses, "join": cmd_join, "still": cmd_still, "clip": cmd_clip, "stock": cmd_stock,
+            "words": cmd_words, "captions": cmd_captions, "slides": cmd_slides, "names": cmd_names, "pace": cmd_pace, "trim-pauses": cmd_trim_pauses, "chapters": cmd_chapters, "pauses": cmd_pauses, "join": cmd_join, "still": cmd_still, "clip": cmd_clip, "stock": cmd_stock,
             "review": cmd_review, "music": cmd_music, "bed": cmd_bed}[a.cmd](a) or 0
 
 if __name__ == "__main__":
