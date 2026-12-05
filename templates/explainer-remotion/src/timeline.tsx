@@ -89,6 +89,14 @@ export const settle = (end: number) => {
   // (opening on a slide reads as a recorded deck). Opening scene: add(0, <Opening …/>, { opening: true }).
   if (scenes.length && scenes[0][3]?.slide)
     problems.push("0:00: the video starts on a slide. Open on a short clip or photo under the first sentence (screens.tsx Opening; SLIDES-AND-VIDEO step 8), then addSlides({ from: 2 }).");
+  // The progress strip comes and goes if a scene with speech hides it (it showed on
+  // some parts and not others). { map: true } is for cards with no voice (opening, part and end
+  // cards); a diagram or picture under the narration keeps the strip.
+  if (progressOn()) scenes.forEach((sc, i) => {
+    const a = sc[0], b = i + 1 < scenes.length ? scenes[i + 1][0] : end;
+    if (sc[3]?.map && W.some(([t]) => t >= a + 0.2 && t < b - 0.2))
+      problems.push(`${fmt(a)}: the progress strip is hidden on a scene with narration ({ map: true }). Keep map only for the cards; drop it here.`);
+  });
   console.log(`TIMING ${scenes.length} scenes, ${held.length} held automatically, ${problems.length} problem(s)`);
   held.forEach((h) => console.log(`TIMING held    ${h}`));
   problems.forEach((p) => console.log(`TIMING PROBLEM ${p}`));
@@ -109,13 +117,34 @@ const LayoutProbe: React.FC<{ at: number | undefined; children: React.ReactNode 
     if (sceneT === undefined || !ref.current) return;
     const handle = delayRender("layout check");
     const root = ref.current;
-    setTimeout(() => { measure(root, sceneT); continueRender(handle); }, 50);
+    // wait for pictures to decode too: the picture-size check needs their own pixel sizes
+    const imgs = Array.from(root.querySelectorAll("img"));
+    setTimeout(() => { Promise.all(imgs.map((im) => im.decode().catch(() => undefined))).then(() => { measure(root, sceneT); continueRender(handle); }); }, 50);
   });
   return <AbsoluteFill ref={ref}>{children}</AbsoluteFill>;
 };
 let PROGRESS_SHOWN = false;   // whether the scene being measured shows the progress strip
 const measure = (root: HTMLElement, sceneT: number) => {
     const fr = root.getBoundingClientRect();   // the video frame, in page pixels
+    // Pictures shown bigger than their own pixels look blurry or grainy (a settings screenshot shown at
+    // 2.2x looked blurry). Blurred backdrops are skipped. A file that was enlarged before it went in can't be seen here.
+    root.querySelectorAll<HTMLImageElement>("img").forEach((img) => {
+      if (!img.naturalWidth || /\.svg($|\?)/i.test(img.src) || getComputedStyle(img).filter.includes("blur")) return;   // SVGs scale cleanly
+      const r = img.getBoundingClientRect(), px = fr.width / 1920;
+      const k = Math.max(r.width / px / img.naturalWidth, r.height / px / img.naturalHeight);
+      if (k > 1.4) console.log(`LAYOUT ${fmt(sceneT)} picture ${decodeURIComponent(img.src.split("/").pop() || "")} is shown at ${k.toFixed(1)}x its own pixels, so it looks blurry (keep it under 1.4x: a wider view, a bigger original, or redraw it at 2-3x)`);
+    });
+    // A screenshot's edges fade over 28 px where the view cuts through it, so whatever sits there fades too (text
+    // and highlights crowded the edges). Highlights stand in for the content that matters.
+    root.querySelectorAll<HTMLElement>("[data-cut]").forEach((win) => {
+      const w = win.getBoundingClientRect(), px = fr.width / 1920, cut = win.dataset.cut || "", m = 40;
+      win.querySelectorAll<SVGRectElement>("rect[data-mark]").forEach((rc) => {
+        const r = rc.getBoundingClientRect();
+        const near = [cut.includes("l") && r.left - w.left < m * px ? "left" : "", cut.includes("r") && w.right - r.right < m * px ? "right" : "",
+          cut.includes("t") && r.top - w.top < m * px ? "top" : "", cut.includes("b") && w.bottom - r.bottom < m * px ? "bottom" : ""].filter(Boolean);
+        if (near.length) console.log(`LAYOUT ${fmt(sceneT)} a highlight on a screenshot sits within ${m} px of the view's faded ${near.join(" and ")} edge (widen that view so the content has room)`);
+      });
+    });
     root.querySelectorAll<HTMLElement>("*").forEach((el) => {
       const text = Array.from(el.childNodes).filter((n) => n.nodeType === 3 && n.textContent!.trim()).map((n) => n.textContent!.trim()).join(" ");
       if (!text) return;

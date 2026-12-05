@@ -36,10 +36,11 @@ const useCamera = (iw: number, ih: number, views: View[]) => {
   const p = i === 0 || cur.t <= sceneStart + 0.05 ? 1 : interpolate(now - cur.t, [0, 1.1], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.cubic) });
   const lerp = (a: number, b: number) => a + (b - a) * p;
   const v = { x: lerp(prev.x, cur.x), y: lerp(prev.y, cur.y), w: lerp(prev.w, cur.w), h: lerp(prev.h, cur.h) };
-  const s = Math.min((W - 2 * SAFE_X) / v.w, (H - 2 * SAFE_Y) / v.h);
+  // Fit between the progress strip (top 112) and the caption band (900): a full-height fit put app text under both.
+  const s = Math.min((W - 2 * SAFE_X) / v.w, (900 - 112) / v.h);
   const still = p >= 1;
   const r = (n: number) => (still ? Math.round(n) : n);   // whole pixels once the camera has stopped
-  return { s, v, left: r(W / 2 - (v.x + v.w / 2) * s), top: r(H / 2 - (v.y + v.h / 2) * s), now };
+  return { s, v, left: r(W / 2 - (v.x + v.w / 2) * s), top: r(506 - (v.y + v.h / 2) * s), now };
 };
 
 export const Capture: React.FC<{ img: string; iw: number; ih: number; views?: View[]; marks?: Mark[];
@@ -65,7 +66,7 @@ export const Capture: React.FC<{ img: string; iw: number; ih: number; views?: Vi
   return (
     <AbsoluteFill style={{ background: BG, fontFamily: FONT, color: TEXT, overflow: "hidden" }}>
       <Img src={staticFile(`img/${img}`)} style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", filter: "blur(28px) brightness(.28)", transform: "scale(1.1)" }} />
-      <div style={{ position: "absolute", left: wx, top: wy, width: ww, height: wh, boxShadow: "0 24px 70px rgba(0,0,0,.55)", borderRadius: 12, overflow: "hidden", WebkitMaskImage: feather, maskImage: feather, WebkitMaskComposite: "source-in", maskComposite: "intersect" }}>
+      <div data-cut={`${v.x > 2 ? "l" : ""}${v.y > 2 ? "t" : ""}${v.x + v.w < iw - 2 ? "r" : ""}${v.y + v.h < ih - 2 ? "b" : ""}`} style={{ position: "absolute", left: wx, top: wy, width: ww, height: wh, boxShadow: "0 24px 70px rgba(0,0,0,.55)", borderRadius: 12, overflow: "hidden", WebkitMaskImage: feather, maskImage: feather, WebkitMaskComposite: "source-in", maskComposite: "intersect" }}>
       <div style={{ position: "absolute", left: left - wx, top: top - wy, width: iw * s, height: ih * s }}>
         <Img src={staticFile(`img/${img}`)} style={{ width: "100%", height: "100%", display: "block" }} />
         <svg width={iw * s} height={ih * s} viewBox={`0 0 ${iw} ${ih}`} style={{ position: "absolute", left: 0, top: 0 }}>
@@ -76,7 +77,7 @@ export const Capture: React.FC<{ img: string; iw: number; ih: number; views?: Vi
             </mask>
           </defs>
           <rect x={0} y={0} width={iw} height={ih} fill="rgb(0,0,0)" opacity={0.5 * spot} mask={`url(#${id})`} />
-          {marks.map((m, k) => <rect key={k} x={m.x - pad} y={m.y - pad} width={m.w + 2 * pad} height={m.h + 2 * pad} rx={12 / s}
+          {marks.map((m, k) => <rect key={k} data-mark="1" x={m.x - pad} y={m.y - pad} width={m.w + 2 * pad} height={m.h + 2 * pad} rx={12 / s}
             fill="none" stroke={WARM} strokeWidth={4 / s} opacity={vis[k]} />)}
         </svg>
         {overlay && <div style={{ position: "absolute", left: 0, top: 0, width: iw, height: ih, transform: `scale(${s})`, transformOrigin: "0 0" }}>{overlay}</div>}

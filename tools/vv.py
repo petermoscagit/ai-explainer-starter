@@ -683,6 +683,32 @@ def cmd_words(a):
             if extra:
                 print(f"  filled a gap the first pass skipped: {a0:.1f}-{b0:.1f} s, {len(extra)} words ({' '.join(w for _, w in extra[:6])}...)")
                 words[k:k] = extra
+    # Whisper drifts late before a long pause: the last words of a section land 0.5-1 s late or inside the pause (seen on
+    # five section ends in one video; the worst put "logged" 1.2 s late, so its card appeared as the scene cut away).
+    # Re-time the 6 s before every long pause from a short transcription of just that stretch. Times change only for
+    # words both passes heard; no word is added or removed.
+    import difflib
+    retimed = 0
+    for st, e in sil:
+        if e - st < 0.9 or st < 3:
+            continue
+        a0 = max(0.0, st - 6.0)
+        seg = d + f"/end{int(st * 100)}.wav"
+        ff("-ss", f"{a0:.2f}", "-to", f"{st + 0.15:.2f}", "-i", w16, seg)
+        new = [(s, w) for s, _, w in whisper_words(seg, offset=a0, model=model) if s >= a0 + 0.8]
+        idx = [k for k, (t, _) in enumerate(words) if a0 + 0.8 <= t < e - 0.05]
+        sm = difflib.SequenceMatcher(None, [re.sub(r"[^a-z0-9']", "", words[k][1].lower()) for k in idx],
+                                     [re.sub(r"[^a-z0-9']", "", w.lower()) for _, w in new], autojunk=False)
+        # Only ever earlier (the drift is late), and not where the short pass put a word on the same time as the one
+        # before it: it can bunch words onto one time (tested: three words of one sentence all landed on the same time), which is worse than late.
+        for blk in sm.get_matching_blocks():
+            for j in range(blk.size):
+                k, t = idx[blk.a + j], round(new[blk.b + j][0], 2)
+                bunched = j > 0 and t <= round(new[blk.b + j - 1][0], 2)
+                if t <= words[k][0] - 0.15 and not bunched:
+                    words[k][0] = t; retimed += 1
+    if retimed:
+        print(f"  re-timed {retimed} word(s) before long pauses (whisper drifts late at section ends)")
     # Whisper can place the first words after a long pause inside the pause (Oct 28: "The first of two" at 32.2 s,
     # the voice at 34.6 s, so the next scene would have cut in during a music break). Move them to where speech resumes.
     moved = 0
@@ -1473,6 +1499,20 @@ def cmd_chapters(a):
             os.remove(wj); os.remove(base + ".json")
             line += f"  ({len(cw)} words; captions copy made)"
         print(line)
+    # Clip captions come from words.json, so a caption fixed by hand only in the cut's .srt comes back wrong in the clips
+    # (two hand fixes made only in the .srt reappeared in the clips as whisper heard them).
+    srt = re.sub(r"(-music)?\.\w+$", "", v) + ".srt"
+    if os.path.exists(srt):
+        txt = lambda f: " ".join(l for l in open(f).read().splitlines()
+                                 if l.strip() and not l.strip().isdigit() and "-->" not in l).split()
+        clips = sum((txt(f) for f in sorted(glob.glob(os.path.join(glob.escape(folder), "[0-9][0-9] *.srt")))), [])
+        diff = [d for d in difflib.unified_diff(txt(srt), clips, lineterm="", n=0)
+                if d[:1] in "+-" and not d.startswith(("+++", "---"))]
+        if diff:
+            print(f"  clip captions differ from {os.path.basename(srt)} ({len(diff)} words: {' '.join(diff[:12])}):"
+                  " fix those words in words.json, then run chapters again")
+        else:
+            print(f"  clip captions match {os.path.basename(srt)} word for word")
     print("  watch the first and last second of each clip: a cut inside a word or a scene's crossfade shows there")
 
 def cmd_pace(a):

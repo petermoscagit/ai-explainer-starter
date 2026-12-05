@@ -24,12 +24,12 @@ export const Progress: React.FC<{ hidden: boolean }> = ({ hidden }) => {
   return (
     <AbsoluteFill style={{ pointerEvents: "none", opacity: o }}>
       {/* inside the graphics-safe area (EBU R 95: 5% of each edge) */}
-      <div data-progress style={{ position: "absolute", top: 54, left: 96, display: "flex", alignItems: "center", gap: 14, fontFamily: MONO, fontSize: CHAPTERS.length > 4 ? 28 : 34, letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
+      <div data-progress style={{ position: "absolute", top: 54, left: 96, display: "flex", alignItems: "center", gap: 14, fontFamily: MONO, fontSize: CHAPTERS.length > 6 ? 23 : CHAPTERS.length > 4 ? 28 : 34, letterSpacing: "0.06em", textTransform: "uppercase", whiteSpace: "nowrap" }}>
         {CHAPTERS.map((c, i) => {
           const col = i === cur ? WARM : i < cur ? ICE : MUTE;
           return (
             <React.Fragment key={c.name}>
-              {i > 0 && <div style={{ width: 34, height: 3, background: i <= cur ? ICE : MUTE, opacity: 0.6 }} />}
+              {i > 0 && <div style={{ width: CHAPTERS.length > 6 ? 22 : 34, height: 3, background: i <= cur ? ICE : MUTE, opacity: 0.6 }} />}
               <div style={{ width: 18, height: 18, borderRadius: 9, background: i <= cur ? col : "transparent", boxShadow: `0 0 0 3px ${col}` }} />
               <div style={{ color: col, fontWeight: i === cur ? 700 : 400 }}>{c.name}</div>
             </React.Fragment>

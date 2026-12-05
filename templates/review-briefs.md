@@ -103,7 +103,9 @@ not only on the first script._
 > [folder] (taken at the TIMING "layout check frames"; file names give the frame number at 30 fps); the rules in
 > EXPLAINER-VISUALS.md ("The rules") and the "Narration tells" in EXPLAINER-PLAYBOOK.md; the brief [path].
 > Check:
-> 1. Picture vs words at each frame: WRONG or LOOSE, with timestamp.
+> 1. Picture vs words at each frame: WRONG or LOOSE, with timestamp. For every photo or clip, say who is in it and
+>    check it against the words over it: the person the voice means (she or he, one person or several), what they're
+>    doing, where they are. When a picture has two people, say which one the eye lands on. Reused pictures most of all.
 > 2. On-screen text: misspelled, cut off, overlapping, too small, or a label that overclaims or contradicts the voice.
 > 3. Rule breaks: slides restating the narration, decorative motion, filler footage, a visible moment (people doing
 >    something, a place, a thing) with only a diagram, an abstract line with filler footage.

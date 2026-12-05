@@ -42,7 +42,7 @@ add(s2, <S.Typed kicker="The voice" text={LINE2} hi="time stamp" t={t2} note="Ea
 cue(S.typedEnd(LINE2, t2));
 
 // "Script, voice, word times, video: that is the whole path."
-// The diagram shows the whole process, so it hides the progress strip ({ map: true }).
+// A diagram under the narration keeps the progress strip. { map: true } is only for cards with no voice.
 // The first word is both the scene start and the first box, so take its time once: a second at("script") would find
 // the next "script" in the narration instead.
 const t4 = at("script");
@@ -51,7 +51,7 @@ add(chapter("Build", t4 - 0.12), <S.Flow kicker="The whole path" items={[
   { text: "Voice", t: at("voice") },
   { text: "Word times", t: at("word times") },
   { text: "Video", t: at("video"), hi: true },
-]} />, { map: true });
+]} />);
 
 // "Change a line, voice it again, and the scenes move with the words."
 const LINE3 = "Re-voice a line and the scenes follow.";

@@ -37,6 +37,15 @@ says, how it sounds and how it looks.
 - **Match the effort and money to the video.** State the cost before anything paid that adds up (a batch of clips,
   many re-voices), and say before anything is sent to an outside service (Google, Codex) so nothing confidential
   leaves the Mac without the user's say-so.
+- **Iterate free, spend once at the end.** Build the cut with free means (placeholders, built graphics, single
+  re-voiced lines) until it's settled, then propose the paid pictures once, with the cost.
+- **Hand over one file at a time.** When they'll upload or send a file, give one file, named by what it is with its
+  length and size ("the 7:35 explainer with the fix, 55 MB"), and say what it replaces, or that it replaces nothing.
+  Refer to videos by plain names, never "cut1". If they're alarmed, the first line says whether anything is actually
+  wrong, with the evidence, then the one action if there is one.
+- **A new version on a shared host replaces it for everyone with the link.** Shared folders and video sites keep one link
+  per entry. A fix of the same video is a new version. A different video, or the same one for a different audience, is a
+  new entry. Say which before they upload.
 - **Reviews by fresh eyes.** Use sub-agents for reviews, so the reviewer hasn't seen your reasoning, and Codex as a
   second reviewer when it is installed. Tell the user which reviewers ran.
 - **The user's notes become checks.** When they flag something in a cut, fix it in the template, a `vv.py` command

@@ -101,8 +101,10 @@ These are built into the template. Use them rather than rebuilding them:
 
 1. **A "where we are" strip on every scene** (`progress.tsx`): chapters as dots on a line at the top left, the current
    one lit. It complements the big returning map between chapters; it doesn't replace it. Turn it on with
-   `chapter("Name", start("..."))` at each chapter's first scene; scenes added with `{ map: true }` (the big map, a
-   `Tracker`, an end card) or `{ opening: true }` hide it. The layout check flags scene text in the top band while it shows.
+   `chapter("Name", start("..."))` at each chapter's first scene; scenes added with `{ map: true }` (cards with no voice:
+   opening, part and end cards) or `{ opening: true }` hide it. A diagram under the narration keeps it: the timing check
+   flags `{ map: true }` on any scene with narration, because the strip otherwise shows on some parts and not others.
+   The layout check flags scene text in the top band while it shows.
 2. **One fixed layout for feature screens** (`Feature` in `screens.tsx`): kicker, short headline, up to three points of
    a few words, an optional tag, then a **"why it matters" line** for this viewer behind an accent bar; the picture large
    on the right. A run of features then reads as one series, and every feature says why the viewer should care.
@@ -140,9 +142,7 @@ Prices are as checked in Oct to Dec 2026 and change; check the provider's pricin
 --edit <room photo>`. Generic AI offices looked like stock; editing a real photo of the room did not. Gemini review
 still spotted AI-made legs on an 11-second hold: crop such a still above the table or hold it 3 to 4 s.
 
-Who appears in AI pictures: prompt for the scene, not for who's in it. Add no rules on gender, race or age, and none
-that bend over backwards to look inclusive. The contact sheet is the check: if one video's people all come out looking
-alike, decide yourself whether to add guidance.
+People in AI pictures: describe them the way you want them, and look at the pictures before they go in.
 
 No footage library: screen recordings of the product or demo are the real footage; AI clips and stock fill the
 people-and-places moments between them.

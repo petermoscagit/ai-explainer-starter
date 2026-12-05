@@ -2,11 +2,15 @@
 # One-time setup on a Mac. Safe to run again: it skips anything already in place.
 # Step-by-step help for a fresh Mac is in SETUP.md.
 #
-#   bash setup.sh          check what's installed and ask before installing anything
-#   bash setup.sh --yes    install everything the main route needs without asking (Kokoro is still asked about)
+#   bash setup.sh                  check what's installed and ask before installing anything
+#   bash setup.sh --yes            install everything the main route needs without asking
+#   bash setup.sh --yes --kokoro   the same, plus Kokoro, the free voice
+#
+# Most people never run this themselves: they open the kit's folder in the Claude desktop app and say
+# "Set up this kit", and Claude runs it (see CLAUDE.md).
 #
 # What it does:
-#   1. Checks for Python 3, ffmpeg and whisper-cpp (speech to text), and offers to install what's missing.
+#   1. Checks for Python 3, ffmpeg and whisper.cpp (speech to text), and offers to install what's missing.
 #   2. Offers to download two whisper speech-to-text models (about 150 MB and 1.6 GB, once).
 #   3. Node, which the main route (videos built in code with Remotion) needs.
 #   4. Optional: Kokoro, a free voice that runs on your Mac.
@@ -19,7 +23,13 @@ KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 SKILLS="$HOME/.claude/skills"
 SKILL_NAME="explainer-video"
 YES=0
-[ "${1:-}" = "--yes" ] && YES=1
+KOKORO=0
+for arg in "$@"; do
+  case "$arg" in
+    --yes) YES=1 ;;
+    --kokoro) KOKORO=1 ;;
+  esac
+done
 
 MISSING=()     # required for any video; the kit won't work without these
 MAIN_ROUTE=()  # needed for videos built in code (the main route)
@@ -53,13 +63,24 @@ if ! command -v brew >/dev/null 2>&1; then
   done
 fi
 if ! command -v brew >/dev/null 2>&1; then
-  say "Homebrew isn't installed. Install it from https://brew.sh: paste the command shown on that page into
-Terminal (it asks for your Mac password). At the end it prints a few lines to run so Terminal can find
-Homebrew; run those too. Then run this script again: bash setup.sh"
+  say "Homebrew isn't installed. On a Mac with Apple silicon (M1 or newer), download Homebrew.pkg from
+https://github.com/Homebrew/brew/releases/latest and double-click it. It asks for your Mac password.
+(Or paste the command on https://brew.sh into Terminal.) Then run this script again."
   exit 1
 fi
 BREW_PREFIX="$(brew --prefix)"   # /opt/homebrew on Apple Silicon, /usr/local on Intel
 echo "Homebrew:   $BREW_PREFIX ($(uname -m))"
+
+# Make sure new shells (and Claude) can find Homebrew's tools, the step Homebrew's own installer
+# asks you to do by hand.
+if ! zsh -lc 'command -v brew' >/dev/null 2>&1; then
+  line="eval \"\$($BREW_PREFIX/bin/brew shellenv)\""
+  if printf '\n# Homebrew (added by the explainer video kit setup)\n%s\n' "$line" >> "$HOME/.zprofile"; then
+    echo "  ok       added Homebrew to ~/.zprofile so new windows can find it"
+  else
+    NOTES+=("Homebrew isn't on your shell's PATH. Add this line to ~/.zprofile:  $line")
+  fi
+fi
 
 # ---------- 1. required tools ----------
 say "1/6  Required tools"
@@ -74,7 +95,7 @@ else
   py_ok || MISSING+=("Python 3.9 or newer: run  brew install python")
 fi
 
-for pkg in ffmpeg whisper-cpp; do
+for pkg in ffmpeg whisper.cpp; do
   if brew list "$pkg" >/dev/null 2>&1; then
     echo "  ok       $pkg"
   else
@@ -132,7 +153,7 @@ say "4/6  Optional: Kokoro, a free voice that runs on your Mac (the paid Google 
 kokoro_ok() { [ -x "$HOME/.kokoro/bin/python" ] && "$HOME/.kokoro/bin/python" -c 'import kokoro' >/dev/null 2>&1; }
 if kokoro_ok; then
   echo "  ok       Kokoro in ~/.kokoro"
-elif ask "  Set up Kokoro (espeak-ng and uv from Homebrew, then about 1 GB of Python packages in ~/.kokoro)?"; then
+elif [ "$KOKORO" = 1 ] || { [ "$YES" = 0 ] && ask "  Set up Kokoro (espeak-ng and uv from Homebrew, then about 1 GB of Python packages in ~/.kokoro)?"; }; then
   if { brew list espeak-ng >/dev/null 2>&1 || brew install espeak-ng; } &&
      { command -v uv >/dev/null 2>&1 || brew install uv; } &&
      uv venv --allow-existing --python 3.12 "$HOME/.kokoro" &&
@@ -147,7 +168,7 @@ elif ask "  Set up Kokoro (espeak-ng and uv from Homebrew, then about 1 GB of Py
   fi
 else
   echo "  skipped"
-  NOTES+=("Kokoro, the free voice, isn't set up (optional; run this script again to add it)")
+  NOTES+=("Kokoro, the free voice, isn't set up. It's optional. To add it, run this script again with --kokoro")
 fi
 
 # ---------- 5. link the skill ----------
@@ -206,6 +227,7 @@ if [ "$KEY_OK" = 0 ]; then
 else
   echo "  - Google AI Studio key: ok (in your Keychain)"
 fi
-echo "  - Quit Claude Code completely and open it again, so it picks up the explainer-video skill."
+echo "  - In the Claude app, in this folder, say: New explainer video about [your topic], for [your audience]."
+echo "    (In another folder, start a new session first so Claude picks up the explainer-video skill.)"
 [ ${#MISSING[@]} -eq 0 ] || exit 1
 exit 0

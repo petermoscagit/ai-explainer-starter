@@ -4,7 +4,7 @@ _These are the kit maker's dated lab notes from Oct to Dec 2026. Prices, models 
 
 ## More traps
 
-The ten most common traps are in `EXPLAINER-PLAYBOOK.md` ("Traps"). These are the rest, roughly in the order they were hit.
+The most common traps are in `EXPLAINER-PLAYBOOK.md` ("Traps"). These are the rest, roughly in the order they were hit.
 
 - **Stock photo APIs are thin.** Pexels had paused new API keys (checked Nov 29, 2026), Openverse has little for specific sports or tech scenes, and Google image search can't be called from code.
 - **A clip shorter than its slot** freezes or shifts what follows. Set `rate` (down to about 0.8) or `from`, or split the slot between two clips.
@@ -24,6 +24,25 @@ The ten most common traps are in `EXPLAINER-PLAYBOOK.md` ("Traps"). These are th
 - **React hooks inside a condition crash the render** ("Minified React error #310"): `lit={useO(a) > 0.9 && useO(b) < 0.5}` skips the second call on some frames. Compute every `useO()` at the top of the component.
 - **zsh in shell commands:** `$P[A]` inside an ffmpeg filter string is read as an array subscript (write `${P}[A]`), and `set -- $var` doesn't split words (write `${=var}`). Both failed silently or with an odd ffmpeg error.
 - **After the last fix round, run a drift audit.** A fresh sub-agent with frames every 2 s, the captions, the brief, the decisions log and the sources, asked for FALSEHOOD / GUESS / DRIFT / GAP. It found two real story gaps and stale brief lines that the cut reviews had passed.
+
+- **A caption fixed by hand goes in words.json too.** `chapters` builds each clip's captions from words.json, so hand
+  fixes made only in the full video's .srt came back wrong in the clips. `chapters` now compares the clips' captions
+  with the cut's .srt and lists any difference.
+- **Screenshot views need room at their edges.** Where a view cuts through a screenshot, its window fades over 28 px,
+  and text and highlights in that fade get lost. Leave about 40 px of the screenshot's own margin around what matters,
+  or take the view to the picture's edge. The layout check flags a highlight within 40 px of a faded edge. It can't see
+  plain text near an edge, so look at each screenshot frame too.
+- **A new video built from an older project's code folder misses the template's newer checks.** When starting from
+  another project's code, copy `src/timeline.tsx` (and any other checked file) from `templates/explainer-remotion/` first.
+- **Drawn-on captions plus a caption track show twice.** QuickTime turns an embedded track on when the file opens. With
+  drawn-on captions, share the clean cut. The .srt is there for players that need one.
+- **Chapter clips open on the crossfade into their Part card.** The first 0.3 s still shows the previous part fading
+  out. Start each clip after the first about 0.35 s later (trim its .srt/.vtt by the same amount), and add the end card
+  to every clip but the last, so a part sent on its own still ends on the card.
+- **Joining two finished videos into one:** don't stitch the finished files. Re-render each half from a copy of its code
+  folder, with part cards renumbered "Part N of M", the tracker listing every part, and the second half's opening card
+  removed. Join the first half (cut just before its end card) to the second half with a 0.3 s fade, then one music bed
+  over the whole and the two .srt files merged with the offset. With more than six parts the tracker text shrinks to fit.
 
 ## AI video clips: test results (Oct to Nov 2026)
 
