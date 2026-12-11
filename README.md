@@ -2,11 +2,15 @@
 
 Make a short explainer video on your Mac by chatting with Claude. Claude does the heavy lifting, and you direct. You don't need any coding experience.
 
-Here's a 1-minute sample of explainers I made with this kit, two from my day job and one for a medical conference talk:
+Here are three explainers I made with this kit. Click a picture to open the video, then press play.
 
-https://github.com/user-attachments/assets/c77d9aa3-e7e6-42c2-a78f-169053cdd357
-
-The full 4-minute explainer from that talk is [on YouTube](https://youtu.be/kBukN4alUGs).
+<table>
+<tr>
+<td width="33%" valign="top"><a href="examples/README.md#following-one-request-step-by-step"><img src="https://github.com/user-attachments/assets/75e82e9d-5eeb-458f-ad7e-7209763d6c86" alt="Play the video: Following one request, step by step"><br>Following one request, step by step</a><br><sub>From my day job</sub></td>
+<td width="33%" valign="top"><a href="examples/README.md#explaining-a-new-ai-idea"><img src="https://github.com/user-attachments/assets/1dde7d07-c679-495e-93a6-bc6dccc8a9ed" alt="Play the video: Explaining a new AI idea"><br>Explaining a new AI idea</a><br><sub>From my day job</sub></td>
+<td width="33%" valign="top"><a href="https://youtu.be/kBukN4alUGs"><img src="https://github.com/user-attachments/assets/2c5deb78-9455-45a4-8683-84c0aa80ead1" alt="Play the video on YouTube: A doctor's day with a digital chief of staff"><br>A doctor's day with a digital chief of staff</a><br><sub>For a medical conference talk, on YouTube</sub></td>
+</tr>
+</table>
 
 ## How it works
 
