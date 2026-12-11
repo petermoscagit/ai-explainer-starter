@@ -2,9 +2,11 @@
 
 Make a short explainer video on your Mac by chatting with Claude. Claude does the heavy lifting, and you direct. You don't need any coding experience.
 
-Here's the video I created with it for a conference talk in November 2026 (4 minutes, on YouTube):
+Here's a 1-minute sample of explainers I made with this kit, two from my day job and one for a medical conference talk:
 
-[![A program director's day with a digital chief of staff. Play the 4-minute video on YouTube.](images/demo-video.jpg)](https://youtu.be/kBukN4alUGs)
+https://github.com/user-attachments/assets/c77d9aa3-e7e6-42c2-a78f-169053cdd357
+
+The full 4-minute explainer from that talk is [on YouTube](https://youtu.be/kBukN4alUGs).
 
 ## How it works
 
