@@ -82,7 +82,7 @@ Put each kind of problem with the checker that can actually see it. Anything tha
 | Checker | Catches | Can't catch |
 |---|---|---|
 | Automatic checks (`check-take`, the pace check, the timing and layout checks in `timeline.tsx`) | Unspoken lines, loudness, pace, builds that flash, scenes too short, hard cuts, text spilling out of its box or off the frame | Taste, meaning, things that fit but look unbalanced |
-| Gemini (`vv.py review`) | Picture vs words in motion, voice glitches, AI slop. The only reviewer that hears the voice | Anything shorter than about half a second: it samples the video at 2 frames a second |
+| Gemini (`vv.py review`) | Picture vs words in motion, voice glitches, AI slop. The only reviewer that hears the voice | Some flashes of a fifth of a second or less: it looks at 5 frames a second (`--fps`). In a test with three planted flashes of 0.2 to 0.4 s, run twice, it caught 5 of 6 at 5 frames a second and 2 of 6 at 2, which costs about half |
 | A Claude sub-agent (frames + script + rules) | Rule breaks, on-screen text, drift from the sources. Give it one frame per fully built scene: the frames listed in the TIMING "layout check frames" line, not a frame every 3 s (that grid missed a 0.3 s flash and ran 1.5 s off) | Motion, sound |
 | You | Taste; is it presentable | (You are the last check, not the first) |
 
@@ -135,10 +135,10 @@ If a `vv.py` call fails with "model not found", list the current models (`GET /v
 
 - AI still (`vv.py still`, gemini-nano-banana-2.1): about 3 cents each (Oct 2026).
 - AI clip (`vv.py clip`, default model Gemini Omni 1.2 Flash): about 62 cents per 6-second clip at 1080p (Oct 2026).
-- Gemini review of a 5-minute cut (`vv.py review`, gemini-4-argon): about 15 to 20 cents (Oct 2026).
+- Gemini review of a 5-minute cut (`vv.py review`, gemini-4-carbon): about 60 cents at the default 5 frames a second, about 30 cents at `--fps 2` (Dec 2026).
 - Voice (Google): about 5 cents per 4-minute take, about 11 cents from Jan 1, 2027 (checked Dec 2026). Kokoro is free.
 - Music track (`vv.py bed`): about 8 cents (Oct 2026).
-- A whole five-minute video (five cuts, about ten stills, three reviews, two re-voices, no AI clips): roughly $1 to $2 (Oct 2026), and the Google Cloud billing page has the exact figure. A safe way to start: prepay $5, turn auto-reload off, and set a $10 budget alert.
+- A whole five-minute video (five cuts, about ten stills, three reviews, two re-voices, no AI clips): roughly $2 to $2.50 at Dec 2026 prices ($1 to $2 in Oct 2026, before the review model's price doubled), and the Google Cloud billing page has the exact figure. A safe way to start: prepay $5, turn auto-reload off, and set a $10 budget alert.
 
 If the key runs out of prepaid credit mid-project, `vv.py` says so (HTTP 402). Top up in Google AI Studio (see `SETUP.md`), and meanwhile use the Claude frame review and your ears.
 

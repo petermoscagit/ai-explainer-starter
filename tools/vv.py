@@ -57,8 +57,8 @@ Commands that call a paid service say so below; local commands cost nothing.
   vv.py stock "<what the voice says>" --query "tennis rally" [--query ...] -o clip.mp4 [--seconds 6]
                                          Pixabay stock video (key in Keychain: pixabay-api-key); Gemini (paid key) watches
                                          the candidates against the line, cuts the best stretch, or says none fits
-  vv.py review <cut.mp4> --brief brief.md [--with narration.md ...] [-o review.md]
-                                         Gemini (paid key) watches the cut (2 frames/s) and listens to its voice track
+  vv.py review <cut.mp4> --brief brief.md [--with narration.md ...] [-o review.md] [--fps 5]
+                                         Gemini (paid key) watches the cut (5 frames/s by default) and listens to its voice track
                                          (sent separately so it's really heard); answers the brief
   vv.py bed "<what the video is about>" -o bed.mp3 [--minutes 3.5]
                                          an instrumental music bed from Google's music model (Lyria 3.5, paid
@@ -638,7 +638,7 @@ def cmd_voice(a):
 
 BEST_WHISPER = os.path.expanduser("~/.whisper/ggml-large-v3-turbo.bin")
 IMAGE_MODEL = "gemini-nano-banana-2.1"
-REVIEW_MODEL = "gemini-4-argon"
+REVIEW_MODEL = "gemini-4-carbon"   # Argon retired Dec 15, 2026; calls to it go to Carbon
 GAPI = "https://generativelanguage.googleapis.com"
 
 def cmd_join(a):
@@ -1007,6 +1007,8 @@ def cmd_stock(a):
 
 def cmd_review(a):
     """Upload the cut and its voice track, ask the brief, save the answer, delete the uploads."""
+    if not 0 < a.fps <= 24:
+        sys.exit("--fps must be more than 0 and at most 24 (Google's limit)")
     d = tmpdir(); mp3 = d + "/voice.mp3"
     ff("-i", a.cut, "-vn", "-ac", "1", "-ar", "24000", "-c:a", "libmp3lame", "-b:a", "96k", mp3)
     print("  uploading the cut and its voice track to Google ...")
@@ -1014,7 +1016,7 @@ def cmd_review(a):
     text = open(a.brief).read() + "".join(f"\n\n===== {os.path.basename(p)} =====\n" + open(p).read() for p in a.with_ or [])
     text = ("You get two files: the video, and its voice track on its own (the same sound as the video). "
             "Watch the video and listen to the voice track.\n\n" + text)
-    body = {"contents": [{"parts": [{"fileData": {"mimeType": "video/mp4", "fileUri": v["uri"]}, "videoMetadata": {"fps": 2}},
+    body = {"contents": [{"parts": [{"fileData": {"mimeType": "video/mp4", "fileUri": v["uri"]}, "videoMetadata": {"fps": a.fps}},
                                     {"fileData": {"mimeType": "audio/mpeg", "fileUri": s["uri"]}}, {"text": text}]}]}
     print("  asking", a.model, "(a 5-minute cut takes a few minutes) ...")
     try:
@@ -1025,7 +1027,7 @@ def cmd_review(a):
         sys.exit(f"{e}\n  (uploads deleted)")
     answer = "".join(p.get("text", "") for p in r["candidates"][0]["content"]["parts"])
     out = a.output or os.path.splitext(a.cut)[0] + "-review-gemini.md"
-    open(out, "w").write(f"# Gemini review of {os.path.basename(a.cut)} ({a.model}, video at 2 fps + voice track)\n\n" + answer)
+    open(out, "w").write(f"# Gemini review of {os.path.basename(a.cut)} ({a.model}, video at {a.fps:g} fps + voice track)\n\n" + answer)
     for f in (v, s):
         gapi("/v1beta/" + f["name"], method="DELETE")
     shutil.rmtree(d)
@@ -1758,6 +1760,7 @@ def main():
     s = sub.add_parser("review"); s.add_argument("cut"); s.add_argument("--brief", required=True)
     s.add_argument("--with", dest="with_", nargs="*", help="other text files to include (narration, source, rules)")
     s.add_argument("-o", "--output"); s.add_argument("--model", default=REVIEW_MODEL)
+    s.add_argument("--fps", type=float, default=5, help="frames a second Gemini looks at (default 5, at most 24; at 2 it missed most flashes under half a second)")
     s = sub.add_parser("bed"); s.add_argument("about"); s.add_argument("-o", "--output", required=True)
     s.add_argument("--minutes", type=float, default=3.5); s.add_argument("--style", help="extra words for the music model")
     s.add_argument("--upbeat", action="store_true", help="light, upbeat, effortless with a soft steady beat (tech product videos)")
